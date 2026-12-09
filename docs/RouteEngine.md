@@ -1998,10 +1998,9 @@ been uploaded at half its size.
   rejected when the character is rendered.
 - An L10n `resource.character` patch replaces the complete character resource,
   like every resource patch (see [L10n.md](./L10n.md)), so it must restate
-  `scaleX`
-  and `scaleY`. A patch that only restates `name` shows the character unscaled
-  in that language. A localized dialogue action likewise has to restate
-  `character.sprite.characterId`.
+  `scaleX` and `scaleY`. A patch that only restates `name` shows the character
+  unscaled in that language. A localized dialogue action likewise has to
+  restate `character.sprite.characterId`.
 
 A dialogue sprite group is scaled the same way, but names its character
 itself. See [Dialogue Character Sprites](#dialogue-character-sprites).
