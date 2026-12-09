@@ -493,6 +493,9 @@ properties:
             type: object
             description: Layered dialogue speaker sprite group. All items share the same transform and animation selection.
             properties:
+              characterId:
+                type: string
+                description: ID of the character resource the sprite group shows. That character's scaleX and scaleY apply to the sprite layers. The dialogue characterId is not used for this, because the sprite group can persist after the speaker changes.
               transformId:
                 type: string
                 description: ID of the transform where the dialogue speaker sprite group appears
@@ -543,7 +546,7 @@ properties:
           properties:
             id:
               type: string
-              description: Unique identifier for the character item
+              description: Unique identifier for the character item. When it is the ID of a character resource, that character's scaleX and scaleY apply to the item's sprite layers.
             transformId:
               type: string
               description: ID of the transform where character appears

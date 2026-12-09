@@ -938,10 +938,54 @@ const createAnimatedSpriteElement = ({
   };
 };
 
+const CHARACTER_SCALE_FIELDS = ["scaleX", "scaleY"];
+const DEFAULT_CHARACTER_SCALE = Object.freeze({ scaleX: 1, scaleY: 1 });
+
+// A character resource's scaleX and scaleY resize the character's sprite
+// layers, so they apply before the transform the character is shown with. The
+// container keeps the transform's own scale, anchor and origin: one shared
+// transform then places characters drawn at different sizes alike, and a scale
+// override or a scale tween on the container multiplies with the character
+// scale instead of replacing it.
+const getCharacterScale = (resources = {}, characterId) => {
+  if (typeof characterId !== "string" || characterId.length === 0) {
+    return DEFAULT_CHARACTER_SCALE;
+  }
+
+  const character = getOwnProperty(resources.characters, characterId);
+  if (!character) {
+    return DEFAULT_CHARACTER_SCALE;
+  }
+
+  const scale = { ...DEFAULT_CHARACTER_SCALE };
+  for (const field of CHARACTER_SCALE_FIELDS) {
+    const value = character[field];
+    if (value === undefined) {
+      continue;
+    }
+
+    if (!Number.isFinite(value) || value <= 0) {
+      throw new Error(
+        `Character "${characterId}" ${field} must be a finite number greater than 0`,
+      );
+    }
+
+    scale[field] = value;
+  }
+
+  return scale;
+};
+
+// A scale of 1 leaves the size as authored, including a missing size, which
+// the renderer reports.
+const scaleCharacterSpriteSize = (size, scale) =>
+  scale === 1 ? size : size * scale;
+
 const createCharacterSpriteLayerElement = ({
   id,
   item,
   resources = {},
+  scale = DEFAULT_CHARACTER_SCALE,
 } = {}) => {
   const imageResource = getOwnProperty(resources.images, item.resourceId);
   if (imageResource) {
@@ -949,8 +993,8 @@ const createCharacterSpriteLayerElement = ({
       type: "sprite",
       id,
       src: imageResource.fileId,
-      width: imageResource.width,
-      height: imageResource.height,
+      width: scaleCharacterSpriteSize(imageResource.width, scale.scaleX),
+      height: scaleCharacterSpriteSize(imageResource.height, scale.scaleY),
       x: 0,
       y: 0,
     };
@@ -965,6 +1009,8 @@ const createCharacterSpriteLayerElement = ({
       animationName: item.animationName,
       animationSpeed: item.animationSpeed,
       loop: item.loop,
+      width: scaleCharacterSpriteSize(spritesheet.width, scale.scaleX),
+      height: scaleCharacterSpriteSize(spritesheet.height, scale.scaleY),
       transform: {
         x: 0,
         y: 0,
@@ -3610,12 +3656,15 @@ export const addCharacters = (
         ...getItemAppearance(item),
         children: [],
       };
+      // The item id names the character resource the item shows.
+      const characterScale = getCharacterScale(resources, item.id);
 
       for (const sprite of sprites) {
         const spriteLayer = createCharacterSpriteLayerElement({
           id: `${currentContainerId}-${sprite.id}`,
           item: sprite,
           resources,
+          scale: characterScale,
         });
         if (!spriteLayer) {
           continue;
@@ -4022,12 +4071,16 @@ const addDialogueCharacterSprite = (
     ...getElementTransform(transform),
     children: [],
   };
+  // The sprite group names its own character, because it can outlast the
+  // speaker it was authored with and can show a different character.
+  const characterScale = getCharacterScale(resources, sprite.characterId);
 
   for (const item of sprite.items) {
     const spriteLayer = createCharacterSpriteLayerElement({
       id: `${DIALOGUE_CHARACTER_SPRITE_CONTAINER_ID}-${item.id}`,
       item,
       resources,
+      scale: characterScale,
     });
     if (!spriteLayer) {
       continue;

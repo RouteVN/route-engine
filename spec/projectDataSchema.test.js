@@ -682,6 +682,58 @@ describe("projectData schema", () => {
     expect(validateProjectData.errors).toBeNull();
   });
 
+  it("accepts a positive character resource scale and rejects any other", () => {
+    const validateCharacter = (character) =>
+      validateProjectData(
+        createMinimalProjectData({
+          resources: { characters: { protagonist: character } },
+        }),
+      );
+
+    expect(
+      validateCharacter({ name: "Protagonist", scaleX: 0.5, scaleY: 2 }),
+    ).toBe(true);
+    expect(validateProjectData.errors).toBeNull();
+    expect(validateCharacter({ name: "Protagonist", scaleY: 0.25 })).toBe(true);
+
+    for (const scale of [0, -1, "0.5", null, true]) {
+      for (const field of ["scaleX", "scaleY"]) {
+        expect(validateCharacter({ name: "Protagonist", [field]: scale })).toBe(
+          false,
+        );
+        expect(validateProjectData.errors).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              instancePath: `/resources/characters/protagonist/${field}`,
+            }),
+          ]),
+        );
+      }
+    }
+  });
+
+  it("accepts a character resource scale in an l10n resource patch", () => {
+    const createL10nData = (payload) =>
+      createMinimalL10nData([
+        {
+          type: "resource.character",
+          operation: "add",
+          resourceId: "protagonist",
+          payload,
+        },
+      ]);
+
+    expect(
+      validateL10nData(
+        createL10nData({ name: "Protagonist", scaleX: 0.5, scaleY: 0.5 }),
+      ),
+    ).toBe(true);
+    expect(validateL10nData.errors).toBeNull();
+    expect(
+      validateL10nData(createL10nData({ name: "Protagonist", scaleX: 0 })),
+    ).toBe(false);
+  });
+
   it("requires layout paginationSize to be a positive integer", () => {
     expect(
       validateProjectData(
@@ -2104,6 +2156,34 @@ describe("projectData schema", () => {
       }),
     ).toBe(true);
     expect(validatePresentationActions.errors).toBeNull();
+  });
+
+  it("accepts the character a dialogue sprite group names", () => {
+    const validateSprite = (sprite) =>
+      validatePresentationActions({
+        dialogue: {
+          characterId: "bob",
+          character: {
+            sprite: {
+              transformId: "dialoguePortraitLeft",
+              items: [{ id: "base", resourceId: "aliceBody" }],
+              ...sprite,
+            },
+          },
+          content: [{ text: "Hello" }],
+        },
+      });
+
+    expect(validateSprite({ characterId: "alice" })).toBe(true);
+    expect(validatePresentationActions.errors).toBeNull();
+    expect(validateSprite({ characterId: 12 })).toBe(false);
+    expect(validatePresentationActions.errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          instancePath: "/dialogue/character/sprite/characterId",
+        }),
+      ]),
+    );
   });
 
   it("accepts dialogue characterName as a compatibility alias", () => {
