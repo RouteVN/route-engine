@@ -4893,6 +4893,72 @@ export const addViewedResource = ({ state }, payload) => {
   return state;
 };
 
+// The resources a presentation shows or plays: its background, visual items,
+// character sprites, dialogue speaker sprites, and BGM sounds.
+const collectPresentationResourceIds = (presentationState) => {
+  const resourceIds = new Set();
+  const addResourceId = (resourceId) => {
+    if (typeof resourceId === "string" && resourceId.length > 0) {
+      resourceIds.add(resourceId);
+    }
+  };
+
+  addResourceId(presentationState?.background?.resourceId);
+  presentationState?.visual?.items?.forEach((item) => {
+    addResourceId(item?.resourceId);
+  });
+  presentationState?.character?.items?.forEach((item) => {
+    item?.sprites?.forEach((sprite) => addResourceId(sprite?.resourceId));
+  });
+  presentationState?.dialogue?.character?.sprite?.items?.forEach((item) => {
+    addResourceId(item?.resourceId);
+  });
+  addResourceId(presentationState?.bgm?.resourceId);
+  presentationState?.bgm?.sounds?.forEach((sound) => {
+    addResourceId(sound?.resourceId);
+  });
+
+  return [...resourceIds];
+};
+
+// Marks every resource the current line's presentation shows or plays as
+// viewed, so image gallery variants and music room tracks unlock once the
+// player reaches a line that shows them. Runs after the actions of a line the
+// player enters. A scene replay records nothing, as with viewed lines.
+export const recordViewedPresentationResources = ({ state }) => {
+  if (
+    getActiveSceneReplayContext(state) ||
+    state.global.accountViewedRegistry === undefined
+  ) {
+    return state;
+  }
+
+  const presentationResourceIds = collectPresentationResourceIds(
+    selectPresentationState({ state }),
+  );
+  if (presentationResourceIds.length === 0) {
+    return state;
+  }
+
+  const accountRegistry = ensureAccountViewedRegistry(state);
+  const viewedResourceIds = new Set(
+    accountRegistry.resources.map((resource) => resource.resourceId),
+  );
+  const newResources = presentationResourceIds
+    .filter((resourceId) => !viewedResourceIds.has(resourceId))
+    .map((resourceId) => ({ resourceId }));
+  if (newResources.length === 0) {
+    return state;
+  }
+
+  accountRegistry.resources.push(...newResources);
+  queueAccountViewedRegistryPatchPersistence(state, {
+    sections: [],
+    resources: newResources,
+  });
+  return state;
+};
+
 const assertImageGalleryActionPayload = (actionName, payload, allowedKeys) => {
   if (!isRecord(payload)) {
     throw new Error(`${actionName} payload must be an object`);
@@ -7774,6 +7840,7 @@ export const createSystemStore = (initialState, options = {}) => {
     recordCurrentDialogueHistory,
     addViewedLine,
     addViewedResource,
+    recordViewedPresentationResources,
     showImageGalleryVariant,
     moveToPreviousImageGalleryVariant,
     moveToNextImageGalleryVariant,

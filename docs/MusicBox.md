@@ -73,7 +73,8 @@ and renderer events use milliseconds with an `Ms` suffix.
 ### Locks
 
 Locks reuse the image gallery's account viewed-resource registry. A track is
-locked when its `soundId` is not viewed:
+locked when its `soundId` is not viewed. The sound becomes viewed when the
+player reaches a story line whose BGM plays it, or through:
 
 ```yaml
 addViewedResource:
@@ -81,9 +82,9 @@ addViewedResource:
 ```
 
 There is no `resourceType`, authored lock, or music-specific unlock map.
-Playback never unlocks. Locked tracks remain projected but cannot play. Viewed
-identity is global and resource-ID-only, so reused or colliding IDs share lock
-state.
+Music-room playback never unlocks. Locked tracks remain projected but cannot
+play. Viewed identity is global and resource-ID-only, so reused or colliding IDs
+share lock state.
 
 ## Computed Projection
 

@@ -1543,6 +1543,9 @@ export default function createRouteEngine(options) {
                 forceNewOccurrence:
                   options.dialogueHistoryForceNewOccurrence === true,
               });
+              // A line that navigates away in its own batch is never shown;
+              // the line it lands on records its own presentation.
+              _systemStore.recordViewedPresentationResources();
             }
           } finally {
             _rollbackNavigationContexts.pop();
