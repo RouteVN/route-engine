@@ -376,6 +376,155 @@ out:
               - duration: 500
                 value: 1
 ---
+case: dialogue character sprite scales its layers by the scale of the character it names
+in:
+  - elements:
+      - id: "story"
+        type: "container"
+        x: 0
+        y: 0
+        children: []
+    animations: []
+  - presentationState:
+      dialogue:
+        characterId: "bob"
+        character:
+          sprite:
+            characterId: "alice"
+            transformId: "dialoguePortraitLeft"
+            items:
+              - id: "base"
+                resourceId: "aliceBody"
+        content:
+          - text: "Hello world"
+    previousPresentationState: {}
+    resources:
+      characters:
+        alice:
+          name: "Alice"
+          scaleX: 0.5
+          scaleY: 0.25
+        bob:
+          name: "Bob"
+          scaleX: 3
+          scaleY: 3
+      transforms:
+        dialoguePortraitLeft:
+          x: 240
+          y: 900
+          anchorX: 0.5
+          anchorY: 1
+          rotation: 0
+          scaleX: 0.8
+          scaleY: 0.8
+      images:
+        aliceBody:
+          fileId: "alice-body.png"
+          width: 320
+          height: 640
+    dialogueUIHidden: false
+    autoMode: false
+    skipMode: false
+    isLineCompleted: false
+    skipTransitionsAndAnimations: false
+out:
+  elements:
+    - id: "story"
+      type: "container"
+      x: 0
+      y: 0
+      children:
+        - type: "container"
+          id: "dialogue-character-sprite"
+          x: 240
+          y: 900
+          anchorX: 0.5
+          anchorY: 1
+          rotation: 0
+          scaleX: 0.8
+          scaleY: 0.8
+          children:
+            - type: "sprite"
+              id: "dialogue-character-sprite-base"
+              src: "alice-body.png"
+              width: 160
+              height: 160
+              x: 0
+              y: 0
+  animations: []
+---
+case: dialogue character sprite without a characterId keeps the size of its resources
+in:
+  - elements:
+      - id: "story"
+        type: "container"
+        x: 0
+        y: 0
+        children: []
+    animations: []
+  - presentationState:
+      dialogue:
+        characterId: "alice"
+        character:
+          sprite:
+            transformId: "dialoguePortraitLeft"
+            items:
+              - id: "base"
+                resourceId: "aliceBody"
+        content:
+          - text: "Hello world"
+    previousPresentationState: {}
+    resources:
+      characters:
+        alice:
+          name: "Alice"
+          scaleX: 0.5
+          scaleY: 0.25
+      transforms:
+        dialoguePortraitLeft:
+          x: 240
+          y: 900
+          anchorX: 0.5
+          anchorY: 1
+          rotation: 0
+          scaleX: 0.8
+          scaleY: 0.8
+      images:
+        aliceBody:
+          fileId: "alice-body.png"
+          width: 320
+          height: 640
+    dialogueUIHidden: false
+    autoMode: false
+    skipMode: false
+    isLineCompleted: false
+    skipTransitionsAndAnimations: false
+out:
+  elements:
+    - id: "story"
+      type: "container"
+      x: 0
+      y: 0
+      children:
+        - type: "container"
+          id: "dialogue-character-sprite"
+          x: 240
+          y: 900
+          anchorX: 0.5
+          anchorY: 1
+          rotation: 0
+          scaleX: 0.8
+          scaleY: 0.8
+          children:
+            - type: "sprite"
+              id: "dialogue-character-sprite-base"
+              src: "alice-body.png"
+              width: 320
+              height: 640
+              x: 0
+              y: 0
+  animations: []
+---
 case: dialogue character sprite renders spritesheet resource layer
 in:
   - elements:

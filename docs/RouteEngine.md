@@ -1942,6 +1942,69 @@ visual:
       originY: 40
 ```
 
+### Character Scale
+
+A character resource can set `scaleX` and `scaleY`. They resize every sprite
+layer of that character before the transform applies, so characters drawn at
+different sizes can share one set of transforms. Both are numbers greater than
+`0`, each is optional, and each defaults to `1`.
+
+```yaml
+resources:
+  images:
+    aliceBody:
+      fileId: alice-body
+      width: 1106 # uploaded at twice the stage size
+      height: 1730
+  characters:
+    alice:
+      name: Alice
+      scaleX: 0.5
+      scaleY: 0.5
+  transforms:
+    stageLeft:
+      x: 480
+      y: 1080
+      anchorX: 0.5
+      anchorY: 1
+
+character:
+  items:
+    - id: alice
+      transformId: stageLeft
+      sprites:
+        - id: body
+          resourceId: aliceBody
+```
+
+Alice is drawn 553 by 865 pixels, the size she would have if the image had
+been uploaded at half its size.
+
+- A character item takes the scale of the character resource whose ID is the
+  item `id`. An item whose `id` is not a character resource ID is not scaled.
+- The character scale multiplies with the transform scale and with an item
+  `scaleX` or `scaleY` override. The override still replaces the transform
+  scale, not the character scale.
+- The transform's anchor and `originX`/`originY` see the scaled size, and the
+  character container keeps the transform's own scale. A scale animation on
+  the character therefore also multiplies with the character scale instead of
+  replacing it.
+- Sizes are not rounded by the engine. The renderer rounds once, after the
+  transform scale, so a scaled character lands on the same pixels as the same
+  art uploaded at the smaller size.
+- The scale cannot mirror a character. Use `flipX` and `flipY` on the
+  transform or the item.
+- A `scaleX` or `scaleY` that is not a finite number greater than `0` is
+  rejected when the character is rendered.
+- An L10n `resource.character` patch replaces the complete character resource,
+  like every resource patch (see [L10n.md](./L10n.md)), so it must restate
+  `scaleX` and `scaleY`. A patch that only restates `name` shows the character
+  unscaled in that language. A localized dialogue action likewise has to
+  restate `character.sprite.characterId`.
+
+A dialogue sprite group is scaled the same way, but names its character
+itself. See [Dialogue Character Sprites](#dialogue-character-sprites).
+
 ### Item Appearance
 
 Character and visual items can set static `alpha`, `blur`, and `filters`.
@@ -2223,6 +2286,7 @@ dialogue:
   characterId: alice
   character:
     sprite:
+      characterId: alice
       transformId: dialoguePortraitLeft
       items:
         - id: base
@@ -2240,6 +2304,15 @@ dialogue:
 
 Runtime behavior:
 
+- `sprite.characterId` is optional and names the character resource the sprite
+  group shows. That character's `scaleX` and `scaleY` resize the sprite layers
+  before the transform applies, as described in
+  [Character Scale](#character-scale). The dialogue `characterId` is not used
+  for this: the portrait can show a character other than the speaker, and a
+  persisted portrait keeps its own character's scale when the speaker changes.
+  A sprite group without `characterId` is not scaled. A `characterId` that
+  names no character resource logs a warning, and the sprite group is not
+  scaled.
 - `sprite.transformId` resolves through `resources.transforms`.
 - `sprite.items[].resourceId` resolves through `resources.images`.
 - `sprite.animations.resourceId` resolves through `resources.animations`.

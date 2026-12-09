@@ -163,6 +163,14 @@ properties:
             type: object
             description: Character-specific values authored with the resource
             additionalProperties: true
+          scaleX:
+            type: number
+            exclusiveMinimum: 0
+            description: X scale factor for the character's sprite layers. Applies before the transform the character is shown with, so it multiplies with the transform scaleX and with an item scaleX override. Defaults to 1.
+          scaleY:
+            type: number
+            exclusiveMinimum: 0
+            description: Y scale factor for the character's sprite layers. Applies before the transform the character is shown with, so it multiplies with the transform scaleY and with an item scaleY override. Defaults to 1.
         additionalProperties: false
     additionalProperties: false
 
