@@ -8,6 +8,8 @@ readonly VT_ITEM="${VT_ITEM:-}"
 readonly VT_CASE_ID="${VT_CASE_ID:-local}"
 readonly VT_CAPTURE_TIMEOUT_MS="${VT_CAPTURE_TIMEOUT_MS:-60000}"
 readonly VT_PROCESS_TIMEOUT_SECONDS="${VT_PROCESS_TIMEOUT_SECONDS:-180}"
+readonly VT_PULL_TIMEOUT_SECONDS="${VT_PULL_TIMEOUT_SECONDS:-90}"
+readonly VT_PULL_ATTEMPTS="${VT_PULL_ATTEMPTS:-3}"
 readonly VT_REPORT_DIFF_THRESHOLD="${VT_REPORT_DIFF_THRESHOLD:-0.8}"
 
 if [[ -z "$VT_ITEM" ]]; then
@@ -50,6 +52,36 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
+# Pull the image before the watchdog of a VT phase starts. A layer download
+# sometimes stalls, and a pull that `docker run` starts counts against that
+# phase's watchdog: a stalled one used all of it, so the job failed before it
+# took a screenshot. A healthy pull takes about 20 seconds. Each attempt keeps
+# the layers that earlier attempts finished.
+pull_vt_image() {
+  if docker image inspect "$VT_IMAGE" >/dev/null 2>&1; then
+    return 0
+  fi
+
+  local attempt
+  for ((attempt = 1; attempt <= VT_PULL_ATTEMPTS; attempt++)); do
+    echo "Pulling VT image, attempt $attempt of $VT_PULL_ATTEMPTS with a limit of ${VT_PULL_TIMEOUT_SECONDS}s"
+    if timeout \
+      --foreground \
+      --signal=TERM \
+      --kill-after=10s \
+      "${VT_PULL_TIMEOUT_SECONDS}s" \
+      docker pull --quiet "$VT_IMAGE"; then
+      return 0
+    else
+      local status=$?
+      echo "VT image pull attempt $attempt failed (exit $status)." >&2
+    fi
+  done
+
+  echo "Could not pull the VT image in $VT_PULL_ATTEMPTS attempts: $VT_IMAGE" >&2
+  return 1
+}
+
 run_vt_container() {
   local phase="$1"
   shift
@@ -77,6 +109,7 @@ run_vt_container() {
     "${VT_PROCESS_TIMEOUT_SECONDS}s" \
     docker run \
     --name "$current_container" \
+    --pull never \
     --rm \
     --init \
     --network none \
@@ -95,6 +128,8 @@ run_vt_container() {
     return "$status"
   fi
 }
+
+pull_vt_image
 
 run_vt_container screenshot \
   screenshot \
