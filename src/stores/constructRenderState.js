@@ -4073,6 +4073,12 @@ const addDialogueCharacterSprite = (
   };
   // The sprite group names its own character, because it can outlast the
   // speaker it was authored with and can show a different character.
+  if (
+    sprite.characterId !== undefined &&
+    !getOwnProperty(resources.characters, sprite.characterId)
+  ) {
+    console.warn("Character not found:", sprite.characterId);
+  }
   const characterScale = getCharacterScale(resources, sprite.characterId);
 
   for (const item of sprite.items) {

@@ -234,13 +234,21 @@ describe("constructRenderState character scale", () => {
       ],
     });
 
-    expect(renderLines(lines, characters)).toEqual(
-      constructRenderState({
-        presentationState: constructPresentationState(lines),
-        resources: { ...createResources(), characters: undefined },
-        screen: SCREEN,
-      }),
-    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    try {
+      expect(renderLines(lines, characters)).toEqual(
+        constructRenderState({
+          presentationState: constructPresentationState(lines),
+          resources: { ...createResources(), characters: undefined },
+          screen: SCREEN,
+        }),
+      );
+      // An item id that names no character resource is ordinary.
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it.each([
@@ -359,17 +367,51 @@ describe("constructRenderState dialogue sprite character scale", () => {
   });
 
   it.each([
-    ["names no character", {}],
-    ["names a character that does not exist", { characterId: "missing" }],
+    ["names no character", {}, []],
+    [
+      "names a character that does not exist",
+      { characterId: "missing" },
+      [["Character not found:", "missing"]],
+    ],
   ])(
     "renders the authored sizes when the sprite group %s",
-    (_label, sprite) => {
-      const renderState = renderLines(
+    (_label, sprite, expectedWarnings) => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      try {
+        const renderState = renderLines(
+          [
+            {
+              dialogue: {
+                characterId: "tall",
+                character: { sprite: createSprite(sprite) },
+                content: [{ text: "Hello" }],
+              },
+            },
+          ],
+          characters,
+        );
+
+        expect(getLayerSizes(renderState)).toEqual([
+          { width: 1106, height: 1730 },
+          { width: 1106, height: 1730 },
+        ]);
+        expect(warn.mock.calls).toEqual(expectedWarnings);
+      } finally {
+        warn.mockRestore();
+      }
+    },
+  );
+
+  it("does not warn when the sprite group names an existing character", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    try {
+      renderLines(
         [
           {
             dialogue: {
-              characterId: "tall",
-              character: { sprite: createSprite(sprite) },
+              character: { sprite: createSprite({ characterId: "tall" }) },
               content: [{ text: "Hello" }],
             },
           },
@@ -377,12 +419,11 @@ describe("constructRenderState dialogue sprite character scale", () => {
         characters,
       );
 
-      expect(getLayerSizes(renderState)).toEqual([
-        { width: 1106, height: 1730 },
-        { width: 1106, height: 1730 },
-      ]);
-    },
-  );
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });
 
 describe("character scale composed with a transform in the renderer", () => {

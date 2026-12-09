@@ -1996,6 +1996,12 @@ been uploaded at half its size.
   transform or the item.
 - A `scaleX` or `scaleY` that is not a finite number greater than `0` is
   rejected when the character is rendered.
+- An L10n `resource.character` patch replaces the complete character resource,
+  like every resource patch (see [L10n.md](./L10n.md)), so it must restate
+  `scaleX`
+  and `scaleY`. A patch that only restates `name` shows the character unscaled
+  in that language. A localized dialogue action likewise has to restate
+  `character.sprite.characterId`.
 
 A dialogue sprite group is scaled the same way, but names its character
 itself. See [Dialogue Character Sprites](#dialogue-character-sprites).
@@ -2305,7 +2311,9 @@ Runtime behavior:
   [Character Scale](#character-scale). The dialogue `characterId` is not used
   for this: the portrait can show a character other than the speaker, and a
   persisted portrait keeps its own character's scale when the speaker changes.
-  A sprite group without `characterId` is not scaled.
+  A sprite group without `characterId` is not scaled. A `characterId` that
+  names no character resource logs a warning, and the sprite group is not
+  scaled.
 - `sprite.transformId` resolves through `resources.transforms`.
 - `sprite.items[].resourceId` resolves through `resources.images`.
 - `sprite.animations.resourceId` resolves through `resources.animations`.
