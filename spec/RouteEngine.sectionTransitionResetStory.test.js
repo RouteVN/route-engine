@@ -226,6 +226,8 @@ describe("RouteEngine sectionTransition resetStory", () => {
           "clearSkipNextTimer",
           "clearNextLineConfigTimer",
           "handleLineActions",
+          // The destination line's background is recorded as viewed.
+          "applyScopedDataUpdates",
         ]);
         advance(engine);
         expect(engine.selectSystemState().global).not.toHaveProperty(

@@ -100,6 +100,7 @@ export const ACTION_EXECUTION_PHASES = Object.freeze([
     "markRollbackCheckpointTransient",
     "markSavedRollbackCheckpointTransient",
     "recordCurrentDialogueHistory",
+    "recordViewedPresentationResources",
   ]),
   freezePhase("persistence", ["saveSlot"]),
   freezePhase("navigation", [

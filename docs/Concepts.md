@@ -369,6 +369,8 @@ For lines, this is intentionally a section-level frontier model:
 
 The frontier is updated when the current line is completed and also when advancing away from the current line. That keeps the final completed line in a section marked as seen even if there is no later line to move to.
 
+Resources are marked as viewed when the player enters a line whose presentation shows or plays them: the background, visual items, character sprites, dialogue speaker sprites, and BGM sounds. `addViewedResource` marks any other resource.
+
 Used for:
 
 - Skip mode (skip only viewed content)

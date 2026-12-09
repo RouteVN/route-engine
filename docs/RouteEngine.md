@@ -901,7 +901,8 @@ Engine-only and test store actions have fixed positions in the same schedule:
   `appendPendingEffect`, `beginRollbackActionBatch`,
   `endRollbackActionBatch`, `ensureRandomReplayOccurrence`,
   `recordRandomOutcome`, `markRollbackCheckpointTransient`,
-  `markSavedRollbackCheckpointTransient`, `recordCurrentDialogueHistory`.
+  `markSavedRollbackCheckpointTransient`, `recordCurrentDialogueHistory`,
+  `recordViewedPresentationResources`.
 - Navigation, after `nextLine`: `nextLineFromSystem`.
 
 Templates are resolved immediately before their scheduled action, so later
@@ -1333,6 +1334,21 @@ Seen-line semantics:
 - Account-level viewed state is persisted outside save slots as `global.accountViewedRegistry`.
 - Skip-unseen checks use account-level viewed state; `runtime.skipUnseenText` only controls whether skip may pass unseen account content.
 
+Viewed resources:
+
+- When the player enters a line and its actions finish with that line still
+  current, every resource its presentation shows or plays is marked as viewed:
+  the background, visual items, character sprites, dialogue speaker sprites,
+  and BGM sounds. The presentation includes what earlier lines of the section
+  still show, so jumping into the middle of a section records what is on
+  screen there.
+- A line that navigates away in its own actions records nothing; the line it
+  lands on records its own presentation.
+- Loading a save, rollback, and scene replay record nothing.
+- Newly viewed resources are persisted with one `markViewed` update per line.
+- `addViewedResource` remains for resources that are not shown directly, such
+  as an image inside a layout.
+
 ### Image Gallery Actions
 
 | Action                              | Payload                   | Description                                        |
@@ -1346,11 +1362,13 @@ Seen-line semantics:
 | `moveToPreviousImageGalleryPage`    | `{}`                      | Move to the previous page without wrapping         |
 
 Gallery actions use the optional singleton `resources.imageGallery`. Locked
-state comes from the existing viewed-resource registry. Well-formed actions are
-no-ops when the gallery or requested target is unavailable; malformed payloads
-throw. If an action target exactly matches a declared group or variant ID, the
-ID is treated literally even when it resembles a template; targets without an
-exact declared match continue through normal action-template resolution.
+state comes from the existing viewed-resource registry: a variant unlocks once
+a line that shows its image is reached, or through `addViewedResource`.
+Well-formed actions are no-ops when the gallery or requested target is
+unavailable; malformed payloads throw. If an action target exactly matches a
+declared group or variant ID, the ID is treated literally even when it resembles
+a template; targets without an exact declared match continue through normal
+action-template resolution.
 
 ### Music Room Actions
 
