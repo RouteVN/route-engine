@@ -894,6 +894,60 @@ const resolveSpritesheetAnimationName = (
   return Object.keys(spritesheet.animations ?? {})[0];
 };
 
+const SCALE_FIELDS = ["scaleX", "scaleY"];
+const DEFAULT_SCALE = Object.freeze({ scaleX: 1, scaleY: 1 });
+
+// The scaleX and scaleY a resource sets, each 1 when it is left out. `label`
+// names the resource in the error for a value that cannot be a scale.
+const readResourceScale = (resource, label) => {
+  const scale = { ...DEFAULT_SCALE };
+  for (const field of SCALE_FIELDS) {
+    const value = resource[field];
+    if (value === undefined) {
+      continue;
+    }
+
+    if (!Number.isFinite(value) || value <= 0) {
+      throw new Error(
+        `${label} ${field} must be a finite number greater than 0`,
+      );
+    }
+
+    scale[field] = value;
+  }
+
+  return scale;
+};
+
+// A scale of 1 leaves the size as authored, and a missing size stays missing,
+// for the renderer to report. Sizes are not rounded: the renderer rounds once,
+// after the transform scale.
+const scaleSize = (size, scale) =>
+  scale === 1 || size === undefined ? size : size * scale;
+
+// An image, video or spritesheet resource's scaleX and scaleY resize it from
+// the size it was uploaded at, wherever it is drawn at that size: as a
+// background, as a visual, as a character's sprite layer, and as a layout
+// sprite without a width or height of its own. They apply before the
+// transform, like a character's scale. `scale` is a further scale, such as
+// the character's for a sprite layer.
+const getMediaResourceSize = (
+  resource,
+  kind,
+  resourceId,
+  scale = DEFAULT_SCALE,
+) => {
+  const resourceScale = readResourceScale(resource, `${kind} "${resourceId}"`);
+
+  return {
+    width: scaleSize(resource.width, resourceScale.scaleX * scale.scaleX),
+    height: scaleSize(resource.height, resourceScale.scaleY * scale.scaleY),
+  };
+};
+
+// `width` and `height` are a size the item sets itself, which replaces the
+// spritesheet's scaled size. `scale` is a further scale for the spritesheet's
+// own size, such as a character's.
 const createAnimatedSpriteElement = ({
   id,
   resourceId,
@@ -903,6 +957,7 @@ const createAnimatedSpriteElement = ({
   loop,
   width,
   height,
+  scale = DEFAULT_SCALE,
   transform = {},
 } = {}) => {
   const resolvedAnimationName = resolveSpritesheetAnimationName(
@@ -919,12 +974,17 @@ const createAnimatedSpriteElement = ({
     return undefined;
   }
 
+  const size =
+    width === undefined || height === undefined
+      ? getMediaResourceSize(spritesheet, "Spritesheet", resourceId, scale)
+      : {};
+
   return {
     id,
     type: "spritesheet-animation",
     ...transform,
-    width: width ?? spritesheet.width,
-    height: height ?? spritesheet.height,
+    width: width ?? size.width,
+    height: height ?? size.height,
     src: spritesheet.fileId,
     atlas: spritesheet.jsonData,
     playback: {
@@ -938,54 +998,31 @@ const createAnimatedSpriteElement = ({
   };
 };
 
-const CHARACTER_SCALE_FIELDS = ["scaleX", "scaleY"];
-const DEFAULT_CHARACTER_SCALE = Object.freeze({ scaleX: 1, scaleY: 1 });
-
 // A character resource's scaleX and scaleY resize the character's sprite
 // layers, so they apply before the transform the character is shown with. The
 // container keeps the transform's own scale, anchor and origin: one shared
 // transform then places characters drawn at different sizes alike, and a scale
 // override or a scale tween on the container multiplies with the character
-// scale instead of replacing it.
+// scale instead of replacing it. A sprite layer's own resource scale
+// multiplies with it.
 const getCharacterScale = (resources = {}, characterId) => {
   if (typeof characterId !== "string" || characterId.length === 0) {
-    return DEFAULT_CHARACTER_SCALE;
+    return DEFAULT_SCALE;
   }
 
   const character = getOwnProperty(resources.characters, characterId);
   if (!character) {
-    return DEFAULT_CHARACTER_SCALE;
+    return DEFAULT_SCALE;
   }
 
-  const scale = { ...DEFAULT_CHARACTER_SCALE };
-  for (const field of CHARACTER_SCALE_FIELDS) {
-    const value = character[field];
-    if (value === undefined) {
-      continue;
-    }
-
-    if (!Number.isFinite(value) || value <= 0) {
-      throw new Error(
-        `Character "${characterId}" ${field} must be a finite number greater than 0`,
-      );
-    }
-
-    scale[field] = value;
-  }
-
-  return scale;
+  return readResourceScale(character, `Character "${characterId}"`);
 };
-
-// A scale of 1 leaves the size as authored, including a missing size, which
-// the renderer reports.
-const scaleCharacterSpriteSize = (size, scale) =>
-  scale === 1 ? size : size * scale;
 
 const createCharacterSpriteLayerElement = ({
   id,
   item,
   resources = {},
-  scale = DEFAULT_CHARACTER_SCALE,
+  scale = DEFAULT_SCALE,
 } = {}) => {
   const imageResource = getOwnProperty(resources.images, item.resourceId);
   if (imageResource) {
@@ -993,8 +1030,7 @@ const createCharacterSpriteLayerElement = ({
       type: "sprite",
       id,
       src: imageResource.fileId,
-      width: scaleCharacterSpriteSize(imageResource.width, scale.scaleX),
-      height: scaleCharacterSpriteSize(imageResource.height, scale.scaleY),
+      ...getMediaResourceSize(imageResource, "Image", item.resourceId, scale),
       x: 0,
       y: 0,
     };
@@ -1009,8 +1045,7 @@ const createCharacterSpriteLayerElement = ({
       animationName: item.animationName,
       animationSpeed: item.animationSpeed,
       loop: item.loop,
-      width: scaleCharacterSpriteSize(spritesheet.width, scale.scaleX),
-      height: scaleCharacterSpriteSize(spritesheet.height, scale.scaleY),
+      scale,
       transform: {
         x: 0,
         y: 0,
@@ -1753,18 +1788,24 @@ export const resolveImageIds = (node, resources = {}, path = "root") => {
 
     resolvedNode.src = imageSource;
 
+    // A sprite without a size of its own takes its image's scaled size.
     if (
-      resolvedNode.width === undefined &&
-      imageResource?.width !== undefined
+      imageResource &&
+      (resolvedNode.width === undefined || resolvedNode.height === undefined)
     ) {
-      resolvedNode.width = imageResource.width;
-    }
+      const imageSize = getMediaResourceSize(
+        imageResource,
+        "Image",
+        node.imageId,
+      );
 
-    if (
-      resolvedNode.height === undefined &&
-      imageResource?.height !== undefined
-    ) {
-      resolvedNode.height = imageResource.height;
+      if (resolvedNode.width === undefined && imageSize.width !== undefined) {
+        resolvedNode.width = imageSize.width;
+      }
+
+      if (resolvedNode.height === undefined && imageSize.height !== undefined) {
+        resolvedNode.height = imageSize.height;
+      }
     }
   }
 
@@ -3398,8 +3439,11 @@ export const addBackgroundOrCg = (
             }),
             type: isVideo ? "video" : "sprite",
             src: background.fileId,
-            width: background.width,
-            height: background.height,
+            ...getMediaResourceSize(
+              background,
+              isVideo ? "Video" : "Image",
+              currentBackgroundResourceId,
+            ),
             ...elementTransform,
           };
         }
@@ -3884,8 +3928,11 @@ export const addVisuals = (
               id: `visual-${item.id}`,
               type: isVideo ? "video" : "sprite",
               src: resource.fileId,
-              width: resource.width,
-              height: resource.height,
+              ...getMediaResourceSize(
+                resource,
+                isVideo ? "Video" : "Image",
+                item.resourceId,
+              ),
               ...getElementTransform(transform, item),
             };
             Object.assign(element, getItemAppearance(item));

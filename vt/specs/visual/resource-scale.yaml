@@ -1,0 +1,152 @@
+---
+title: Media Resource Scale
+description: |
+  An image, video or spritesheet resource's scaleX and scaleY resize it from
+  its width and height before its transform applies, wherever it is drawn at
+  its own size.
+
+  All four figures use the same `stage` transform, which also scales by 0.5.
+  From the left: an image visual declared at stage size; the same image
+  declared at twice that size with an image scale of 0.5; a character whose
+  body and face layers are declared at stage size; and a character whose
+  spritesheet body and image face are declared at twice that size, each with a
+  resource scale of 0.5.
+
+  - the first screenshot should show all four figures at the same size on the
+    same baseline
+  - after advancing, the forest background, declared at twice the screen size
+    with an image scale of 0.5, should fill the screen exactly, behind the
+    four figures, which keep their size
+skipInitialScreenshot: true
+steps:
+  - action: screenshot
+  - action: customEvent
+    name: vt:nextLine
+  - action: wait
+    ms: 80
+  - action: screenshot
+---
+screen:
+  width: 1920
+  height: 1080
+resources:
+  images:
+    body:
+      fileId: character_parts_body
+      width: 620
+      height: 960
+    body-double-size:
+      fileId: character_parts_body
+      width: 1240
+      height: 1920
+      scaleX: 0.5
+      scaleY: 0.5
+    face:
+      fileId: character_parts_face_smile
+      width: 620
+      height: 960
+    face-double-size:
+      fileId: character_parts_face_smile
+      width: 1240
+      height: 1920
+      scaleX: 0.5
+      scaleY: 0.5
+    forest-double-size:
+      fileId: dmni32
+      width: 3840
+      height: 2160
+      scaleX: 0.5
+      scaleY: 0.5
+  spritesheets:
+    body-sheet-double-size:
+      fileId: character_parts_body
+      width: 1240
+      height: 1920
+      scaleX: 0.5
+      scaleY: 0.5
+      jsonData:
+        frames:
+          bodyBase.png:
+            frame:
+              x: 0
+              y: 0
+              w: 620
+              h: 960
+            rotated: false
+            trimmed: false
+            spriteSourceSize:
+              x: 0
+              y: 0
+              w: 620
+              h: 960
+            sourceSize:
+              w: 620
+              h: 960
+        meta:
+          format: RGBA8888
+          size:
+            w: 620
+            h: 960
+          scale: "1"
+      animations:
+        idle:
+          frames:
+            - 0
+          animationSpeed: 0.5
+          loop: false
+  characters:
+    stage-sized:
+      name: Stage Sized
+    double-sized:
+      name: Double Sized
+  transforms:
+    stage:
+      x: 960
+      y: 1060
+      anchorX: 0.5
+      anchorY: 1
+      scaleX: 0.5
+      scaleY: 0.5
+story:
+  initialSceneId: resourceScaleScene
+  scenes:
+    resourceScaleScene:
+      name: Resource Scale Scene
+      initialSectionId: main
+      sections:
+        main:
+          lines:
+            - id: resourceScaleFigures
+              actions:
+                visual:
+                  items:
+                    - id: image-stage-size
+                      resourceId: body
+                      transformId: stage
+                      x: 300
+                    - id: image-double-size
+                      resourceId: body-double-size
+                      transformId: stage
+                      x: 740
+                character:
+                  items:
+                    - id: stage-sized
+                      transformId: stage
+                      x: 1180
+                      sprites:
+                        - id: body
+                          resourceId: body
+                        - id: face
+                          resourceId: face
+                    - id: double-sized
+                      transformId: stage
+                      x: 1620
+                      sprites:
+                        - id: body
+                          resourceId: body-sheet-double-size
+                        - id: face
+                          resourceId: face-double-size
+            - id: resourceScaleBackground
+              actions:
+                background:
+                  resourceId: forest-double-size

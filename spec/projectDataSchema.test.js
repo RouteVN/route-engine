@@ -734,6 +734,65 @@ describe("projectData schema", () => {
     ).toBe(false);
   });
 
+  it.each([
+    ["images", "image", { fileId: "file-photo", width: 1106, height: 1730 }],
+    ["videos", "video", { fileId: "file-clip", width: 1106, height: 1730 }],
+    [
+      "spritesheets",
+      "spritesheet",
+      {
+        fileId: "file-blink",
+        width: 1106,
+        height: 1730,
+        jsonData: { frames: {} },
+        animations: { idle: { frames: [0, 1] } },
+      },
+    ],
+  ])(
+    "accepts a positive %s resource scale and rejects any other",
+    (collection, type, resource) => {
+      const validateResource = (scale) =>
+        validateProjectData(
+          createMinimalProjectData({
+            resources: { [collection]: { shown: { ...resource, ...scale } } },
+          }),
+        );
+
+      expect(validateResource({ scaleX: 0.5, scaleY: 2 })).toBe(true);
+      expect(validateProjectData.errors).toBeNull();
+      expect(validateResource({ scaleY: 0.25 })).toBe(true);
+
+      for (const scale of [0, -1, "0.5", null, true]) {
+        for (const field of ["scaleX", "scaleY"]) {
+          expect(validateResource({ [field]: scale })).toBe(false);
+          expect(validateProjectData.errors).toEqual(
+            expect.arrayContaining([
+              expect.objectContaining({
+                instancePath: `/resources/${collection}/shown/${field}`,
+              }),
+            ]),
+          );
+        }
+      }
+
+      const createL10nData = (scale) =>
+        createMinimalL10nData([
+          {
+            type: `resource.${type}`,
+            operation: "add",
+            resourceId: "shown",
+            payload: { ...resource, ...scale },
+          },
+        ]);
+
+      expect(
+        validateL10nData(createL10nData({ scaleX: 0.5, scaleY: 0.5 })),
+      ).toBe(true);
+      expect(validateL10nData.errors).toBeNull();
+      expect(validateL10nData(createL10nData({ scaleX: 0 }))).toBe(false);
+    },
+  );
+
   it("requires layout paginationSize to be a positive integer", () => {
     expect(
       validateProjectData(

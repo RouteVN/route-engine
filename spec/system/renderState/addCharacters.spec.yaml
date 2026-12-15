@@ -373,6 +373,134 @@ in:
           height: 800
 throws: 'Character "hero" scaleX must be a finite number greater than 0'
 ---
+case: scale a sprite layer by its own resource scale times the character scale
+in:
+  - elements:
+      - id: "story"
+        type: "container"
+        x: 0
+        y: 0
+        children: []
+    animations: []
+  - presentationState:
+      character:
+        items:
+          - id: "hero"
+            transformId: "transform1"
+            sprites:
+              - id: "body"
+                resourceId: "body"
+              - id: "effect"
+                resourceId: "effectSheet"
+    resources:
+      characters:
+        hero:
+          name: "Hero"
+          scaleX: 0.5
+          scaleY: 0.25
+      transforms:
+        transform1:
+          x: 100
+          y: 200
+          anchorX: 0.5
+          anchorY: 1
+          rotation: 0
+          scaleX: 0.8
+          scaleY: 0.8
+      images:
+        body:
+          fileId: "body.png"
+          width: 400
+          height: 800
+          scaleX: 0.5
+          scaleY: 2
+      spritesheets:
+        effectSheet:
+          fileId: "effect-sheet.png"
+          width: 400
+          height: 800
+          scaleX: 2
+          scaleY: 0.5
+          jsonData:
+            frames: {}
+          animations:
+            idle:
+              frames:
+                - 0
+                - 1
+              animationSpeed: 0.25
+              loop: true
+out:
+  elements:
+    - id: "story"
+      type: "container"
+      x: 0
+      y: 0
+      children:
+        - type: "container"
+          id: "character-container-hero"
+          x: 100
+          y: 200
+          anchorX: 0.5
+          anchorY: 1
+          rotation: 0
+          scaleX: 0.8
+          scaleY: 0.8
+          children:
+            - type: "sprite"
+              id: "character-container-hero-body"
+              src: "body.png"
+              width: 100
+              height: 400
+              x: 0
+              y: 0
+            - type: "spritesheet-animation"
+              id: "character-container-hero-effect"
+              x: 0
+              y: 0
+              width: 400
+              height: 100
+              src: "effect-sheet.png"
+              atlas:
+                frames: {}
+              playback:
+                frames:
+                  - 0
+                  - 1
+                animationSpeed: 0.25
+                loop: true
+  animations: []
+---
+case: reject an image resource scale on a character sprite layer that is not greater than 0
+in:
+  - elements:
+      - id: "story"
+        type: "container"
+        x: 0
+        y: 0
+        children: []
+    animations: []
+  - presentationState:
+      character:
+        items:
+          - id: "hero"
+            transformId: "transform1"
+            sprites:
+              - id: "body"
+                resourceId: "body"
+    resources:
+      transforms:
+        transform1:
+          x: 100
+          y: 200
+      images:
+        body:
+          fileId: "body.png"
+          width: 400
+          height: 800
+          scaleY: -1
+throws: 'Image "body" scaleY must be a finite number greater than 0'
+---
 case: add character container with opacity and blur to story container
 in:
   - elements:
