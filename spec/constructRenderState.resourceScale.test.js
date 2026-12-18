@@ -170,6 +170,69 @@ describe("constructRenderState media resource scale", () => {
     },
   );
 
+  it.each([
+    [
+      "background",
+      {
+        background: {
+          resourceId: "photoLarge",
+          animations: { resourceId: "grow" },
+        },
+      },
+      "bg-cg-background-sprite",
+    ],
+    [
+      "visual",
+      {
+        visual: {
+          items: [
+            {
+              id: "shown",
+              transformId: "stageLeft",
+              resourceId: "photoLarge",
+              animations: { resourceId: "grow" },
+            },
+          ],
+        },
+      },
+      "visual-shown",
+    ],
+  ])(
+    "keeps a %s at its scaled size under a scale animation, which tweens the element's own scale",
+    (_kind, line, elementId) => {
+      const resources = createResources({
+        scales: { images: { photoLarge: HALF } },
+      });
+      const grow = {
+        initialValue: 1,
+        keyframes: [{ duration: 500, value: 2 }],
+      };
+      resources.animations.grow = {
+        type: "update",
+        tween: { scaleX: grow, scaleY: grow },
+      };
+
+      const renderState = constructRenderState({
+        presentationState: constructPresentationState([line]),
+        currentLineActions: line,
+        resources,
+        screen: SCREEN,
+        isLineCompleted: false,
+      });
+
+      expect(getSize(findElement(renderState.elements, elementId))).toEqual(
+        STAGE_SIZE,
+      );
+      expect(renderState.animations).toEqual([
+        expect.objectContaining({
+          targetId: elementId,
+          type: "update",
+          tween: { scaleX: grow, scaleY: grow },
+        }),
+      ]);
+    },
+  );
+
   it("keeps a spritesheet visual's own size over the spritesheet's scaled size", () => {
     const renderState = renderLines(
       showVisual({ resourceId: "blinkLarge", width: 300, height: 400 }),
@@ -518,6 +581,26 @@ describe("media resource scale composed with a transform in the renderer", () =>
         width: 415,
         height: 649,
       });
+    },
+  );
+
+  it.each([
+    ["an image", "images", "photo"],
+    ["a video", "videos", "clip"],
+    ["a spritesheet", "spritesheets", "blink"],
+  ])(
+    "composes %s with an item scale override the way the override alone scales the stage-sized one",
+    (_label, collection, resourceId) => {
+      const override = { scaleX: 1.2, scaleY: 0.4, flipX: true };
+      const largeId = `${resourceId}Large`;
+      const stageSized = renderVisual({ resourceId, ...override });
+      const oversized = renderVisual(
+        { resourceId: largeId, ...override },
+        { [collection]: { [largeId]: HALF } },
+      );
+
+      expect(oversized).toMatchObject({ scaleX: -1.2, scaleY: 0.4 });
+      expect(getGeometry(oversized)).toEqual(getGeometry(stageSized));
     },
   );
 
