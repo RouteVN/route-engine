@@ -23,6 +23,14 @@ properties:
           height:
             type: integer
             description: Height of the background image
+          scaleX:
+            type: number
+            exclusiveMinimum: 0
+            description: X scale factor for the image, from its width. Applies wherever the image is drawn at its resource size, before the transform, so it multiplies with the transform scaleX, an item scaleX override and a character's scaleX. Defaults to 1.
+          scaleY:
+            type: number
+            exclusiveMinimum: 0
+            description: Y scale factor for the image, from its height. Applies wherever the image is drawn at its resource size, before the transform, so it multiplies with the transform scaleY, an item scaleY override and a character's scaleY. Defaults to 1.
         required: [fileId, width, height]
         additionalProperties: false
     additionalProperties: false
@@ -194,6 +202,14 @@ properties:
           height:
             type: integer
             description: Height of the video
+          scaleX:
+            type: number
+            exclusiveMinimum: 0
+            description: X scale factor for the video, from its width. Applies wherever the video is drawn at its resource size, before the transform, so it multiplies with the transform scaleX and an item scaleX override. Defaults to 1.
+          scaleY:
+            type: number
+            exclusiveMinimum: 0
+            description: Y scale factor for the video, from its height. Applies wherever the video is drawn at its resource size, before the transform, so it multiplies with the transform scaleY and an item scaleY override. Defaults to 1.
         required: [fileId, width, height]
         additionalProperties: false
     additionalProperties: false
@@ -217,6 +233,14 @@ properties:
           height:
             type: integer
             description: Default height for the animated sprite
+          scaleX:
+            type: number
+            exclusiveMinimum: 0
+            description: X scale factor for the spritesheet, from its default width. Applies wherever the spritesheet is drawn at its resource size, before the transform, so it multiplies with the transform scaleX, an item scaleX override and a character's scaleX. Defaults to 1.
+          scaleY:
+            type: number
+            exclusiveMinimum: 0
+            description: Y scale factor for the spritesheet, from its default height. Applies wherever the spritesheet is drawn at its resource size, before the transform, so it multiplies with the transform scaleY, an item scaleY override and a character's scaleY. Defaults to 1.
           animations:
             type: object
             description: Map of named animations

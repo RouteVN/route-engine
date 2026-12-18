@@ -1,0 +1,469 @@
+---
+title: Media Resource Scale
+description: |
+  An image, video or spritesheet resource's scaleX and scaleY resize it from
+  its width and height before its transform applies, wherever it is drawn at
+  its own size. Each pair below shows the same art twice with the same
+  transform: on the left declared at its real size, on the right declared at a
+  larger size and scaled back down by its resources. Any mismatch inside a
+  pair is a regression.
+
+  Top row, scaled by 0.4, from the left: an image visual, a spritesheet
+  visual, and an inline layout whose sprite has no size of its own, each as a
+  pair. Middle row, scaled by 0.4: a stage-sized
+  character; a character whose spritesheet body and image face are declared
+  at twice that size with a resource scale of 0.5; a character whose layers
+  are declared at four times that size with a resource scale of 0.5 under a
+  character scale of 0.5; and a dialogue sprite group whose spritesheet body
+  and image face are declared at twice that size with a resource scale of 0.5.
+  Bottom row, at scale 1: a video visual pair. The videos loop a single
+  frame, so the capture does not depend on playback time.
+
+  - the first screenshot should show every figure of the middle row at the
+    same size, and both members of each other pair at the same size
+  - the second screenshot should show the same item scale override on every
+    visual and character item, with each pair still matching; the dialogue
+    portrait has no override and keeps its size
+  - the third screenshot should show the forest background, declared at twice
+    the screen size with a scale of 0.5, filling the screen exactly
+  - the fourth screenshot should show the video background, declared at
+    twice the screen size with a scale of 0.5, filling the screen exactly
+  - the fifth screenshot should show each pair still matching midway through
+    the same scale animation, over the video background
+skipInitialScreenshot: true
+steps:
+  - action: wait
+    ms: 400
+  - action: screenshot
+  - action: customEvent
+    name: vt:nextLine
+  - action: wait
+    ms: 200
+  - action: screenshot
+  - action: customEvent
+    name: vt:nextLine
+  - action: wait
+    ms: 200
+  - action: screenshot
+  - action: customEvent
+    name: vt:nextLine
+  - action: wait
+    ms: 400
+  - action: screenshot
+  - action: customEvent
+    name: vt:nextLine
+  - action: customEvent
+    name: snapShotKeyFrame
+    detail:
+      deltaMS: 300
+  - action: screenshot
+---
+screen:
+  width: 1920
+  height: 1080
+resources:
+  variables:
+    vtAssetIds:
+      type: string
+      scope: context
+      default: character_parts_body,character_parts_face_smile,dmni32,video-continuity
+  colors:
+    stageWhite:
+      hex: "#FFFFFF"
+    panel:
+      hex: "#9CA3AF"
+  images:
+    body:
+      fileId: character_parts_body
+      width: 620
+      height: 960
+    body-double-size:
+      fileId: character_parts_body
+      width: 1240
+      height: 1920
+      scaleX: 0.5
+      scaleY: 0.5
+    body-quad-size:
+      fileId: character_parts_body
+      width: 2480
+      height: 3840
+      scaleX: 0.5
+      scaleY: 0.5
+    face:
+      fileId: character_parts_face_smile
+      width: 620
+      height: 960
+    face-double-size:
+      fileId: character_parts_face_smile
+      width: 1240
+      height: 1920
+      scaleX: 0.5
+      scaleY: 0.5
+    face-quad-size:
+      fileId: character_parts_face_smile
+      width: 2480
+      height: 3840
+      scaleX: 0.5
+      scaleY: 0.5
+    forest-double-size:
+      fileId: dmni32
+      width: 3840
+      height: 2160
+      scaleX: 0.5
+      scaleY: 0.5
+  videos:
+    clip:
+      fileId: video-continuity
+      loop: true
+      width: 320
+      height: 180
+    clip-double-size:
+      fileId: video-continuity
+      loop: true
+      width: 640
+      height: 360
+      scaleX: 0.5
+      scaleY: 0.5
+    clip-background-double-size:
+      fileId: video-continuity
+      loop: true
+      width: 3840
+      height: 2160
+      scaleX: 0.5
+      scaleY: 0.5
+  spritesheets:
+    body-sheet:
+      fileId: character_parts_body
+      width: 620
+      height: 960
+      jsonData: &bodyAtlas
+        frames:
+          bodyBase.png:
+            frame:
+              x: 0
+              y: 0
+              w: 620
+              h: 960
+            rotated: false
+            trimmed: false
+            spriteSourceSize:
+              x: 0
+              y: 0
+              w: 620
+              h: 960
+            sourceSize:
+              w: 620
+              h: 960
+        meta:
+          format: RGBA8888
+          size:
+            w: 620
+            h: 960
+          scale: "1"
+      animations: &bodyAnimations
+        idle:
+          frames:
+            - 0
+          animationSpeed: 0.5
+          loop: false
+    body-sheet-double-size:
+      fileId: character_parts_body
+      width: 1240
+      height: 1920
+      scaleX: 0.5
+      scaleY: 0.5
+      jsonData: *bodyAtlas
+      animations: *bodyAnimations
+  characters:
+    stage-sized:
+      name: Stage Sized
+    double-sized:
+      name: Double Sized
+    quad-sized:
+      name: Quad Sized
+      scaleX: 0.5
+      scaleY: 0.5
+  layouts:
+    dialogue-marker:
+      elements:
+        - id: dialogue-marker
+          type: rect
+          x: 40
+          y: 1000
+          width: 40
+          height: 40
+          colorId: panel
+  transforms:
+    figure:
+      x: 960
+      y: 400
+      anchorX: 0.5
+      anchorY: 1
+      scaleX: 0.4
+      scaleY: 0.4
+    figureLow:
+      x: 960
+      y: 800
+      anchorX: 0.5
+      anchorY: 1
+      scaleX: 0.4
+      scaleY: 0.4
+    figureLayout:
+      x: 0
+      y: 16
+      anchorX: 0
+      anchorY: 0
+      scaleX: 0.4
+      scaleY: 0.4
+    portrait:
+      x: 1575
+      y: 800
+      anchorX: 0.5
+      anchorY: 1
+      scaleX: 0.4
+      scaleY: 0.4
+    clipStage:
+      x: 960
+      y: 1060
+      anchorX: 0.5
+      anchorY: 1
+      scaleX: 1
+      scaleY: 1
+  animations:
+    grow:
+      name: Grow
+      type: update
+      tween:
+        scaleX:
+          initialValue: 0.2
+          keyframes:
+            - duration: 600
+              value: 0.4
+              easing: linear
+        scaleY:
+          initialValue: 0.2
+          keyframes:
+            - duration: 600
+              value: 0.4
+              easing: linear
+    growClip:
+      name: Grow Clip
+      type: update
+      tween:
+        scaleX:
+          initialValue: 0.5
+          keyframes:
+            - duration: 600
+              value: 1
+              easing: linear
+        scaleY:
+          initialValue: 0.5
+          keyframes:
+            - duration: 600
+              value: 1
+              easing: linear
+story:
+  initialSceneId: mediaResourceScaleScene
+  scenes:
+    mediaResourceScaleScene:
+      name: Media Resource Scale Scene
+      initialSectionId: main
+      sections:
+        main:
+          lines:
+            - id: pairsAtRest
+              actions:
+                background:
+                  colorId: stageWhite
+                visual:
+                  items:
+                    - id: image-stage-size
+                      resourceId: body
+                      transformId: figure
+                      x: 185
+                    - id: image-double-size
+                      resourceId: body-double-size
+                      transformId: figure
+                      x: 495
+                    - id: sheet-stage-size
+                      resourceId: body-sheet
+                      transformId: figure
+                      x: 805
+                    - id: sheet-double-size
+                      resourceId: body-sheet-double-size
+                      transformId: figure
+                      x: 1115
+                    - id: layout-stage-size
+                      transformId: figureLayout
+                      x: 1301
+                      layout:
+                        elements:
+                          - id: art
+                            type: sprite
+                            imageId: body
+                    - id: layout-double-size
+                      transformId: figureLayout
+                      x: 1611
+                      layout:
+                        elements:
+                          - id: art
+                            type: sprite
+                            imageId: body-double-size
+                    - id: clip-stage-size
+                      resourceId: clip
+                      transformId: clipStage
+                      x: 760
+                    - id: clip-double-size
+                      resourceId: clip-double-size
+                      transformId: clipStage
+                      x: 1160
+                character:
+                  items:
+                    - id: stage-sized
+                      transformId: figureLow
+                      x: 345
+                      sprites:
+                        - id: body
+                          resourceId: body
+                        - id: face
+                          resourceId: face
+                    - id: double-sized
+                      transformId: figureLow
+                      x: 755
+                      sprites:
+                        - id: body
+                          resourceId: body-sheet-double-size
+                        - id: face
+                          resourceId: face-double-size
+                    - id: quad-sized
+                      transformId: figureLow
+                      x: 1165
+                      sprites:
+                        - id: body
+                          resourceId: body-quad-size
+                        - id: face
+                          resourceId: face-quad-size
+                dialogue:
+                  mode: adv
+                  ui:
+                    resourceId: dialogue-marker
+                  persistSprite: true
+                  character:
+                    sprite:
+                      transformId: portrait
+                      items:
+                        - id: body
+                          resourceId: body-sheet-double-size
+                        - id: face
+                          resourceId: face-double-size
+                  content:
+                    - text: Portrait
+            - id: pairsWithOverride
+              actions:
+                visual:
+                  items:
+                    - id: image-stage-size
+                      scaleX: 0.3
+                      scaleY: 0.25
+                    - id: image-double-size
+                      scaleX: 0.3
+                      scaleY: 0.25
+                    - id: sheet-stage-size
+                      scaleX: 0.3
+                      scaleY: 0.25
+                    - id: sheet-double-size
+                      scaleX: 0.3
+                      scaleY: 0.25
+                    - id: layout-stage-size
+                      scaleX: 0.3
+                      scaleY: 0.25
+                    - id: layout-double-size
+                      scaleX: 0.3
+                      scaleY: 0.25
+                    - id: clip-stage-size
+                      scaleX: 0.75
+                      scaleY: 0.5
+                    - id: clip-double-size
+                      scaleX: 0.75
+                      scaleY: 0.5
+                character:
+                  items:
+                    - id: stage-sized
+                      scaleX: 0.3
+                      scaleY: 0.25
+                    - id: double-sized
+                      scaleX: 0.3
+                      scaleY: 0.25
+                    - id: quad-sized
+                      scaleX: 0.3
+                      scaleY: 0.25
+            - id: imageBackground
+              actions:
+                background:
+                  resourceId: forest-double-size
+            - id: videoBackground
+              actions:
+                background:
+                  resourceId: clip-background-double-size
+                  loop: true
+            - id: pairsAnimated
+              actions:
+                visual:
+                  items:
+                    - id: image-stage-size
+                      scaleX: 0.4
+                      scaleY: 0.4
+                      animations:
+                        resourceId: grow
+                    - id: image-double-size
+                      scaleX: 0.4
+                      scaleY: 0.4
+                      animations:
+                        resourceId: grow
+                    - id: sheet-stage-size
+                      scaleX: 0.4
+                      scaleY: 0.4
+                      animations:
+                        resourceId: grow
+                    - id: sheet-double-size
+                      scaleX: 0.4
+                      scaleY: 0.4
+                      animations:
+                        resourceId: grow
+                    - id: layout-stage-size
+                      scaleX: 0.4
+                      scaleY: 0.4
+                      animations:
+                        resourceId: grow
+                    - id: layout-double-size
+                      scaleX: 0.4
+                      scaleY: 0.4
+                      animations:
+                        resourceId: grow
+                    - id: clip-stage-size
+                      scaleX: 1
+                      scaleY: 1
+                      animations:
+                        resourceId: growClip
+                    - id: clip-double-size
+                      scaleX: 1
+                      scaleY: 1
+                      animations:
+                        resourceId: growClip
+                character:
+                  items:
+                    - id: stage-sized
+                      scaleX: 0.4
+                      scaleY: 0.4
+                      animations:
+                        resourceId: grow
+                    - id: double-sized
+                      scaleX: 0.4
+                      scaleY: 0.4
+                      animations:
+                        resourceId: grow
+                    - id: quad-sized
+                      scaleX: 0.4
+                      scaleY: 0.4
+                      animations:
+                        resourceId: grow

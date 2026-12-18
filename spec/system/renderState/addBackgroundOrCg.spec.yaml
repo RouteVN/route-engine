@@ -52,6 +52,76 @@ out:
           height: 1080
   animations: []
 ---
+case: add background image at its resource scale
+in:
+  - elements:
+      - id: "story"
+        type: "container"
+        x: 0
+        y: 0
+        children: []
+    animations: []
+  - presentationState:
+      background:
+        resourceId: "bg1"
+    resources:
+      images:
+        bg1:
+          fileId: "image1.png"
+          width: 3840
+          height: 2160
+          scaleX: 0.5
+          scaleY: 0.5
+out:
+  elements:
+    - id: "story"
+      type: "container"
+      x: 0
+      y: 0
+      children:
+        - id: "bg-cg-background-color"
+          type: "rect"
+          x: 0
+          y: 0
+          width: 1920
+          height: 1080
+          fill: "#000000"
+        - id: "bg-cg-background-sprite"
+          type: "sprite"
+          alpha: 1
+          anchorX: 0.5
+          anchorY: 0.5
+          rotation: 0
+          scaleX: 1
+          scaleY: 1
+          x: 960
+          y: 540
+          src: "image1.png"
+          width: 1920
+          height: 1080
+  animations: []
+---
+case: reject a background video resource scale that is not greater than 0
+in:
+  - elements:
+      - id: "story"
+        type: "container"
+        x: 0
+        y: 0
+        children: []
+    animations: []
+  - presentationState:
+      background:
+        resourceId: "clip1"
+    resources:
+      videos:
+        clip1:
+          fileId: "clip1.mp4"
+          width: 1920
+          height: 1080
+          scaleX: 0
+throws: 'Video "clip1" scaleX must be a finite number greater than 0'
+---
 case: add background image with opacity and blur to story container
 in:
   - elements:

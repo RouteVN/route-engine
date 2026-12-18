@@ -74,6 +74,41 @@ out:
   width: 640
   height: 360
 ---
+case: gives a sprite without a size of its own its image's scaled size
+in:
+  - type: "sprite"
+    imageId: "idle"
+  - images:
+      idle:
+        fileId: "idle.png"
+        width: 640
+        height: 360
+        scaleX: 0.5
+        scaleY: 0.25
+out:
+  type: "sprite"
+  src: "idle.png"
+  width: 320
+  height: 90
+---
+case: preserves an explicit width over the image's scaled width
+in:
+  - type: "sprite"
+    imageId: "idle"
+    width: 500
+  - images:
+      idle:
+        fileId: "idle.png"
+        width: 640
+        height: 360
+        scaleX: 0.5
+        scaleY: 0.5
+out:
+  type: "sprite"
+  src: "idle.png"
+  width: 500
+  height: 180
+---
 case: inline url throws clear error
 in:
   - type: "sprite"

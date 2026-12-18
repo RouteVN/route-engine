@@ -567,6 +567,10 @@ through directly, which allows dynamic values such as save preview image keys.
 Before RouteGraphics parses the layout, the engine resolves these IDs to
 sprite-facing `src`, `hover.src`, and `click.src` fields.
 
+A sprite without its own `width` or `height` takes that axis from the image
+resource, scaled by the image's `scaleX` or `scaleY` (see
+[Media Resource Scale](#media-resource-scale)).
+
 ```yaml
 resources:
   images:
@@ -1994,6 +1998,8 @@ been uploaded at half its size.
   art uploaded at the smaller size.
 - The scale cannot mirror a character. Use `flipX` and `flipY` on the
   transform or the item.
+- A sprite layer's own image or spritesheet `scaleX` and `scaleY` multiply with
+  the character scale. See [Media Resource Scale](#media-resource-scale).
 - A `scaleX` or `scaleY` that is not a finite number greater than `0` is
   rejected when the character is rendered.
 - An L10n `resource.character` patch replaces the complete character resource,
@@ -2004,6 +2010,60 @@ been uploaded at half its size.
 
 A dialogue sprite group is scaled the same way, but names its character
 itself. See [Dialogue Character Sprites](#dialogue-character-sprites).
+
+### Media Resource Scale
+
+An image, video or spritesheet resource can set `scaleX` and `scaleY` too.
+They resize the resource from its `width` and `height` (a spritesheet's
+default size) before the transform applies, so a picture uploaded larger or
+smaller than the stage needs no transform of its own. Both are numbers greater
+than `0`, each is optional, and each defaults to `1`.
+
+```yaml
+resources:
+  images:
+    classroom:
+      fileId: classroom
+      width: 3840 # uploaded at twice the screen size
+      height: 2160
+      scaleX: 0.5
+      scaleY: 0.5
+
+background:
+  resourceId: classroom
+```
+
+The classroom is drawn 1920 by 1080 pixels.
+
+The scale applies wherever the engine draws the resource at its own size:
+
+| Drawn as                                            | Resources                    |
+| --------------------------------------------------- | ---------------------------- |
+| Background                                          | images, videos, spritesheets |
+| Visual with a `resourceId`                          | images, videos, spritesheets |
+| Character item or dialogue sprite group layer       | images, spritesheets         |
+| Layout `sprite` without its own `width` or `height` | images                       |
+
+- A size the element sets itself replaces the scaled size: a layout sprite's
+  `width` or `height` (each axis on its own), and a spritesheet visual's
+  `width` and `height`.
+- On a character's sprite layer, the resource scale multiplies with the
+  [Character Scale](#character-scale). A sprite drawn at a different size from
+  the rest of its character can then be matched to them on its own.
+- The resource scale multiplies with the transform scale and with an item
+  `scaleX` or `scaleY` override, which still replaces only the transform scale.
+  The element keeps the transform's own scale, anchor and origin.
+- Sizes are not rounded by the engine. The renderer rounds once, after the
+  transform scale.
+- The scale cannot mirror a resource. Use `flipX` and `flipY` on the transform
+  or the item.
+- A `scaleX` or `scaleY` that is not a finite number greater than `0` is
+  rejected when the resource is drawn at its own size.
+- A resource used only by its file, such as a particle texture, an animation
+  mask, or a hover or click image, is not scaled.
+- An L10n `resource.image`, `resource.video` or `resource.spritesheet` patch
+  replaces the complete resource, like every resource patch (see
+  [L10n.md](./L10n.md)), so it must restate `scaleX` and `scaleY`.
 
 ### Item Appearance
 
